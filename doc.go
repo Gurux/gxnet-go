@@ -1,9 +1,36 @@
+// --------------------------------------------------------------------------
+// Gurux Ltd
+//
+// Copyright (c) Gurux Ltd.
+//
+// This file is part of Gurux Device Framework.
+//
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
+//
+// This software is available under either of the following licenses:
+//
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
+//
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
+//
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
+//
+// Commercial licensing: https://www.gurux.fi/
+//
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+
 // Package gxnet provides TCP/UDP-based media for Gurux components.
-// It implements the common IGXMedia-style contract: open/close a connection,
+// It implements the gxcommon.ContextMedia contract: open/close a connection,
 // send/receive data (optionally framed by an EOP marker), and emit events for
 // received data, errors, tracing and state changes.
 //
-// The transport is fully concurrent-safe, supports optional end-of-packet
+// Configure the transport before opening it. It supports optional end-of-packet
 // (EOP) framing, adjustable timeouts, and event callbacks that allow the
 // caller to handle data and state changes asynchronously. Synchronous
 // receive mode is also provided for callers that prefer a blocking API.
@@ -28,10 +55,10 @@
 //	enm := gxnet.NewGXNet(gxnet.NetworkTypeTCP, "127.0.0.1", 4059)
 //	enm.SetTimeout(5000) // milliseconds
 //
-//	enm.SetOnReceived(func(m IGXMedia, e ReceiveEventArgs) {
+//	enm.SetOnReceived(func(m gxcommon.Media, e gxcommon.ReceiveEventArgs) {
 //		// handle incoming data
 //	})
-//	enm.SetOnError(func(m IGXMedia, err error) {
+//	enm.SetOnError(func(m gxcommon.Media, err error) {
 //		// handle errors
 //	})
 //
@@ -41,7 +68,7 @@
 //	defer enm.Close()
 //
 //	// send bytes; receive happens via the callback or via a blocking Receive.
-//	_, _ = enm.Send([]byte{0x01, 0x02, 0x03})
+//	_ = enm.Send([]byte{0x01, 0x02, 0x03}, "")
 //
 // # EOP framing
 //
@@ -57,49 +84,16 @@
 //
 // # Notes
 //
-// The zero value of GXNet is not ready for use; always construct via NewGXNet.
+// Use NewGXNet to initialize timeouts and TCP keep-alive defaults.
 // Long-running work in event handlers should be offloaded to a separate
 // goroutine to avoid blocking I/O paths.
 package gxnet
-
-// --------------------------------------------------------------------------
-//
-//	Gurux Ltd
-//
-// Filename:        $HeadURL$
-//
-// Version:         $Revision$,
-//
-//	$Date$
-//	$Author$
-//
-// # Copyright (c) Gurux Ltd
-//
-// ---------------------------------------------------------------------------
-//
-//	DESCRIPTION
-//
-// This file is a part of Gurux Device Framework.
-//
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: https://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-// ---------------------------------------------------------------------------
 
 import (
 	"fmt"
 	"os"
 
-	"github.com/Gurux/gxcommon-go"
+	"github.com/Gurux/gxcommon-go/v2"
 )
 
 // ExampleNewGXNet demonstrates a minimal client that opens a connection,
@@ -111,12 +105,12 @@ func ExampleNewGXNet() {
 	if err != nil {
 		return
 	}
-	media.SetOnError(func(m gxcommon.IGXMedia, err error) {
+	media.SetOnError(func(m gxcommon.Media, err error) {
 		// log/handle error
 		fmt.Fprintln(os.Stderr, "error:", err)
 	})
 
-	media.SetOnReceived(func(m gxcommon.IGXMedia, e gxcommon.ReceiveEventArgs) {
+	media.SetOnReceived(func(m gxcommon.Media, e gxcommon.ReceiveEventArgs) {
 		fmt.Printf("Async data: %s\n", e.String())
 	})
 	if err := media.Open(); err != nil {

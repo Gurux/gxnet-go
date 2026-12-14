@@ -1,3 +1,30 @@
+// --------------------------------------------------------------------------
+// Gurux Ltd
+//
+// Copyright (c) Gurux Ltd.
+//
+// This file is part of Gurux Device Framework.
+//
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
+//
+// This software is available under either of the following licenses:
+//
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
+//
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
+//
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
+//
+// Commercial licensing: https://www.gurux.fi/
+//
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+
 package main
 
 import (
@@ -5,8 +32,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Gurux/gxcommon-go"
-	"github.com/Gurux/gxnet-go"
+	"github.com/Gurux/gxcommon-go/v2"
+	"github.com/Gurux/gxnet-go/v2"
 	"golang.org/x/text/language"
 )
 
@@ -43,20 +70,20 @@ func main() {
 
 	media := gxnet.NewGXNet(gxnet.NetworkTypeTCP, *host, *port)
 
-	media.SetOnError(func(m gxcommon.IGXMedia, err error) {
+	media.SetOnError(func(m gxcommon.Media, err error) {
 		// log/handle error
 		fmt.Fprintln(os.Stderr, "error:", err)
 	})
 
-	media.SetOnReceived(func(m gxcommon.IGXMedia, e gxcommon.ReceiveEventArgs) {
+	media.SetOnReceived(func(m gxcommon.Media, e gxcommon.ReceiveEventArgs) {
 		fmt.Printf("Async data: %s\n", e.String())
 	})
 
-	media.SetOnMediaStateChange(func(m gxcommon.IGXMedia, e gxcommon.MediaStateEventArgs) {
+	media.SetOnMediaStateChange(func(m gxcommon.Media, e gxcommon.MediaStateEventArgs) {
 		fmt.Printf("Media state change : %s\n", e.State().String())
 	})
 
-	media.SetOnTrace(func(m gxcommon.IGXMedia, e gxcommon.TraceEventArgs) {
+	media.SetOnTrace(func(m gxcommon.Media, e gxcommon.TraceEventArgs) {
 		fmt.Printf("Trace: %s\n", e.String())
 	})
 
@@ -67,7 +94,7 @@ func main() {
 	}
 
 	if *t != "" {
-		tl, err := gxcommon.TraceLevelParse(*t)
+		tl, err := gxcommon.ParseTraceLevel(*t)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			return
@@ -81,7 +108,7 @@ func main() {
 	fmt.Printf("Host name: %s\n", *host)
 	fmt.Printf("Host port: %d\n", *port)
 	fmt.Printf("Message: '%s'\n", *message)
-	fmt.Printf("Trace level %s\n", media.GetTrace().String())
+	fmt.Printf("Trace level %s\n", media.Trace().String())
 
 	err = media.Open()
 	if err != nil {
@@ -95,15 +122,15 @@ func main() {
 		}
 	}()
 
-	//Send data synchronously.
-	//Use defer media.GetSynchronous()() if sync is end when the method ends.
-	//Or call media.GetSynchronous() when sync is needed and
-	//call the returned function when sync is not needed anymore.
+	// Enable buffering before sending so fast replies are retained.
 	func() {
-		defer media.GetSynchronous()()
-		err = media.Send(*message, "")
-		//Send EOP
-		err = media.Send("\n", "")
+		scope := media.BeginSynchronous()
+		defer func() {
+			if err := scope.Close(); err != nil {
+				fmt.Fprintln(os.Stderr, "closing synchronous scope failed:", err)
+			}
+		}()
+		err = media.Send(*message+"\n", "")
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			return

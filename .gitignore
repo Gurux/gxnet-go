@@ -1,2 +1,4 @@
 example/.vscode/launch.json
 *.exe
+/go.work
+/go.work.sum

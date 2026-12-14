@@ -14,14 +14,14 @@ If you have problems you can ask your questions in Gurux [Forum](http://www.guru
 You can get source codes from http://www.github.com/gurux or add reference to your project:
 
 For complete API documentation refer to the GoDoc site
-(https://pkg.go.dev/github.com/Gurux/gxnet-go) or browse the example in the
+(https://pkg.go.dev/github.com/Gurux/gxnet-go/v2) or browse the example in the
 `example/` subdirectory.
 
 Installation
 ============
 
 ```go
-go get github.com/Gurux/gxnet-go
+go get github.com/Gurux/gxnet-go/v2
 ```
 
 Quick start
@@ -37,8 +37,9 @@ It is also good to add listener to listen following events.
 * SetOnMediaStateChange
 
 ```go
-media := gxnet.NewGXNet(gxnet.TCP, "127.0.0.1", 4059)
-media.open()
+media := gxnet.NewGXNet(gxnet.NetworkTypeTCP, "127.0.0.1", 4059)
+if err := media.Open(); err != nil { return err }
+defer media.Close()
 ```
 
 Data is send with send command:
@@ -49,7 +50,7 @@ media.Send("Hello World!", "")
 In default mode received data is coming as asynchronously from OnReceived event.
 Event listener is added like this:
 ```go
-media.SetOnReceived(func(m gxcommon.IGXMedia, e gxcommon.ReceiveEventArgs) {
+media.SetOnReceived(func(m gxcommon.Media, e gxcommon.ReceiveEventArgs) {
 	fmt.Printf("Async data: %s\n", e.String())
 })
 
@@ -58,15 +59,16 @@ media.SetOnReceived(func(m gxcommon.IGXMedia, e gxcommon.ReceiveEventArgs) {
 Data can be also send as syncronous if needed.
 
 ```go
-defer media.GetSynchronous()()
-err = media.Send("Hello World!\n", "")
+scope := media.BeginSynchronous()
+defer scope.Close()
+err := media.Send("Hello World!\n", "")
 if err != nil {
     fmt.Fprintln(os.Stderr, "error:", err)
     return
 }
 r := gxcommon.NewReceiveParameters[string]()
 r.EOP = "\n"
-r.WaitTime = *w
+r.WaitTime = 5000
 r.Count = 0
 ret, err := media.Receive(r)
 if err != nil {
@@ -77,3 +79,12 @@ if ret {
     fmt.Printf("Sync data: %s\n", r.Reply)
 }
 ```
+
+## Version 2
+
+Import `github.com/Gurux/gxnet-go/v2` and `github.com/Gurux/gxcommon-go/v2` together.
+To use TLS set TLS to a Go tls.Config before opening TCP. A client verifies the hostname and configured roots. A server needs a certificate or certificate provider. Configure TLS independently of serialized endpoint settings.
+
+Set Server for listening mode. Limit concurrent TCP sessions with MaxClientCount. ClientTimeout bounds idle reads. SetClientTimeout overrides the current deadline for one peer. ClientCounters snapshots traffic for that session. Callbacks for distinct peers may run concurrently. A slow reader or writer does not own another client's write gate.
+
+Use Attach(address) to run a synchronous exchange on one TCP client. UDP callback framing tracks up to 128 senders with at most 64 KiB of unread data each. A buffered UDP exchange selects the first sender. Call ResetSynchronousBuffer before switching senders.
