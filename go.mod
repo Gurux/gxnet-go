@@ -1,6 +1,6 @@
 module github.com/Gurux/gxnet-go/v2
 
-require github.com/Gurux/gxcommon-go/v2 v2.0.3
+require github.com/Gurux/gxcommon-go/v2 v2.0.4
 
 require golang.org/x/text v0.45.0 // indirect
 

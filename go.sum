@@ -1,5 +1,5 @@
-github.com/Gurux/gxcommon-go/v2 v2.0.3 h1:fadp+Hoqh2ialGGfNWUYP649V4BtmIIFC7UX7CCATVA=
-github.com/Gurux/gxcommon-go/v2 v2.0.3/go.mod h1:lPH+LVxH/ZEKRFpQxoiBAXaQTL90k9+rK/28HrPlM3c=
+github.com/Gurux/gxcommon-go/v2 v2.0.4 h1:xqOGYT2x+GdiTDpyENNTgmyQSAdnSbef5QF9V/SS6Lg=
+github.com/Gurux/gxcommon-go/v2 v2.0.4/go.mod h1:lf8KwA9rm1DisZu8S4eOTX1ugTc5HFTh+6zO1FNHSPA=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
 golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
 golang.org/x/text v0.45.0 h1:cld7bVBlRl50y3P0xk8sJHwwJGrV9w1Nl2dBJV9SHvs=
